@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block titulo %}Componentes · Presupuestador PC{% endblock %}
+
+{% block contenido %}
+<div class="encabezado">
+  <div>
+    <p class="sobre">Gestión del armado</p>
+    <h1>Presupuesto y componentes</h1>
+  </div>
+</div>
+
+<section class="tarjeta">
+  <h2>Configuración general del armado</h2>
+
+  <div class="resumen-config">
+    <div class="dato-config">
+      <span>Presupuesto total guardado</span>
+      {% if configuracion.tiene_presupuesto %}
+        <strong>{{ configuracion.presupuesto_formateado }}</strong>
+      {% else %}
+        <strong class="texto-suave">Sin configurar aún</strong>
+      {% endif %}
+    </div>
+    <div class="dato-config">
+      <span>Capacidad de fuente guardada</span>
+      <strong>{{ configuracion.capacidad_fuente_w }} W</strong>
+    </div>
+  </div>
+
+  <form method="post" action="{{ url_for('componentes.guardar_configuracion_ruta') }}" class="formulario" novalidate>
+    <label class="crece">
+      Presupuesto total (COP)
+      <input
+        type="number"
+        name="presupuesto_cop"
+        step="1"
+        value="{{ configuracion.presupuesto_cop if configuracion.tiene_presupuesto else '' }}"
+        placeholder="5500000"
+      >
+    </label>
+    <label>
+      Capacidad de fuente (W)
+      <input
+        type="number"
+        name="capacidad_fuente_w"
+        step="1"
+        value="{{ configuracion.capacidad_fuente_w }}"
+        placeholder="750"
+      >
+    </label>
+    <div class="acciones-formulario">
+      <button type="submit" class="boton">Guardar configuración</button>
+    </div>
+  </form>
+</section>
+
+<section class="tarjeta{% if componente_en_edicion %} tarjeta-edicion{% endif %}" id="formulario-componente">
+  {% if componente_en_edicion %}
+    <h2>Editar componente</h2>
+    <form method="post" action="{{ url_for('componentes.editar_componente_ruta', componente_id=componente_en_edicion.id) }}" class="formulario" novalidate>
+      <label class="crece">
+        Nombre
+        <input
+          type="text"
+          name="nombre"
+          value="{{ componente_en_edicion.nombre }}"
+          placeholder="AMD Ryzen 5 7600X"
+        >
+      </label>
+      <label>
+        Categoría
+        <select name="categoria">
+          <option value="">Elegir</option>
+          {% for cat in categorias %}
+            <option value="{{ cat }}"{% if componente_en_edicion.categoria == cat %} selected{% endif %}>{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>
+        Precio (COP)
+        <input
+          type="number"
+          name="precio_cop"
+          step="1"
+          value="{{ componente_en_edicion.precio_cop }}"
+          placeholder="980000"
+        >
+      </label>
+      <label>
+        Consumo (W)
+        <input
+          type="number"
+          name="consumo_w"
+          step="1"
+          value="{{ componente_en_edicion.consumo_w }}"
+          placeholder="105"
+        >
+      </label>
+      <div class="acciones-formulario">
+        <button type="submit" class="boton">Guardar cambios</button>
+        <a href="{{ url_for('componentes.ver_componentes') }}" class="boton-secundario">Cancelar</a>
+      </div>
+    </form>
+  {% else %}
+    <h2>Agregar componente</h2>
+    <form method="post" action="{{ url_for('componentes.agregar_componente_ruta') }}" class="formulario" novalidate>
+      <label class="crece">
+        Nombre
+        <input
+          type="text"
+          name="nombre"
+          value=""
+          placeholder="AMD Ryzen 5 7600X"
+        >
+      </label>
+      <label>
+        Categoría
+        <select name="categoria">
+          <option value="">Elegir</option>
+          {% for cat in categorias %}
+            <option value="{{ cat }}">{{ cat }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <label>
+        Precio (COP)
+        <input
+          type="number"
+          name="precio_cop"
+          step="1"
+          value=""
+          placeholder="980000"
+        >
+      </label>
+      <label>
+        Consumo (W)
+        <input
+          type="number"
+          name="consumo_w"
+          step="1"
+          value=""
+          placeholder="105"
+        >
+      </label>
+      <div class="acciones-formulario">
+        <button type="submit" class="boton">Guardar</button>
+      </div>
+    </form>
+  {% endif %}
+  <p class="nota-ayuda">Si la categoría es Fuente de poder, el consumo se guarda automáticamente en 0 W. Puedes agregar varias piezas de la misma categoría.</p>
+</section>
+
+<section class="tarjeta">
+  <h2>Componentes registrados</h2>
+
+  {% if not componentes %}
+    <p class="estado-vacio">Todavía no has agregado componentes. Usa el formulario de arriba para registrar la primera pieza de tu PC.</p>
+  {% else %}
+    <div class="tabla-envoltura">
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th>Componente</th>
+            <th>Categoría</th>
+            <th class="col-numero">Precio</th>
+            <th class="col-numero">Consumo</th>
+            <th class="col-acciones">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in componentes %}
+            <tr{% if componente_en_edicion and componente_en_edicion.id == item.id %} class="fila-editando"{% endif %}>
+              <td data-etiqueta="Componente"><strong>{{ item.nombre }}</strong></td>
+              <td data-etiqueta="Categoría"><span class="etiqueta-categoria">{{ item.categoria }}</span></td>
+              <td data-etiqueta="Precio" class="col-numero">{{ item.precio_formateado }}</td>
+              <td data-etiqueta="Consumo" class="col-numero">{{ item.consumo_w }} W</td>
+              <td data-etiqueta="Acciones" class="col-acciones">
+                <div class="acciones">
+                  <a href="{{ url_for('componentes.ver_componentes', editar=item.id) }}" class="boton-secundario boton-chico">Editar</a>
+                  <form method="post" action="{{ url_for('componentes.eliminar_componente_ruta', componente_id=item.id) }}" class="form-inline">
+                    <button type="submit" class="boton-peligro boton-chico">Eliminar</button>
+                  </form>
+                </div>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}

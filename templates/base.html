@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Presupuestador PC{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='estilos.css') }}">
+</head>
+<body>
+  <header class="barra-superior">
+    <div class="barra-interior">
+      <a href="/" class="marca">Presupuestador PC</a>
+      <nav class="navegacion" aria-label="Navegación principal">
+        <a href="/" class="enlace-nav{% if pagina_activa == 'resumen' %} activo{% endif %}">Resumen</a>
+        <a href="/componentes" class="enlace-nav{% if pagina_activa == 'componentes' %} activo{% endif %}">Componentes</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="contenedor">
+    {% with mensajes = get_flashed_messages(with_categories=true) %}
+      {% if mensajes %}
+        <div class="alertas" role="status" aria-live="polite">
+          {% for categoria, texto in mensajes %}
+            <div class="alerta {{ categoria }}">{{ texto }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+
+    {% block contenido %}{% endblock %}
+  </main>
+</body>
+</html>

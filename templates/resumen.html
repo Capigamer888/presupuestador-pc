@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+
+{% block titulo %}Resumen · Presupuestador PC{% endblock %}
+
+{% block contenido %}
+<div class="encabezado">
+  <div>
+    <p class="sobre">Resumen del armado</p>
+    <h1>¿Cómo va tu presupuesto de PC?</h1>
+  </div>
+  <a href="{{ url_for('componentes.ver_componentes') }}" class="boton-secundario">Gestionar componentes</a>
+</div>
+
+<section class="cifras" aria-label="Cifras del presupuesto">
+  <div class="cifra">
+    <span>Presupuesto total</span>
+    <strong>{{ resumen.cifras.presupuesto_formateado }}</strong>
+  </div>
+  <div class="cifra">
+    <span>Costo acumulado</span>
+    <strong>{{ resumen.cifras.acumulado_formateado }}</strong>
+  </div>
+  <div class="cifra{% if resumen.cifras.saldo_negativo %} cifra-negativa{% endif %}">
+    <span>Saldo disponible</span>
+    <strong>{{ resumen.cifras.disponible_formateado }}</strong>
+  </div>
+</section>
+
+{% if resumen.estado_vacio %}
+  <section class="tarjeta tarjeta-vacia" aria-label="Cotización pendiente">
+    <div class="fila">
+      <h2>Uso del presupuesto</h2>
+      {% if resumen.semaforo_general.etiqueta %}
+        <span class="pastilla">{{ resumen.semaforo_general.etiqueta }}</span>
+      {% endif %}
+    </div>
+    <p class="numero">{{ resumen.semaforo_general.porcentaje_texto }}<small> %</small></p>
+    <p class="estado-vacio">{{ resumen.mensaje_vacio }}</p>
+    <div class="acciones-vacio">
+      <a href="{{ url_for('componentes.ver_componentes') }}" class="boton">Ir a configurar componentes</a>
+    </div>
+  </section>
+{% else %}
+  <h2 class="seccion">Estado general del presupuesto</h2>
+  <article class="tarjeta indicador ancho-total {{ resumen.semaforo_general.estado }}">
+    <div class="fila">
+      <h3>Uso del presupuesto</h3>
+      <span class="pastilla">{{ resumen.semaforo_general.etiqueta }}</span>
+    </div>
+    <p class="numero">{{ resumen.semaforo_general.porcentaje_texto }}<small> %</small></p>
+    <div class="barra-progreso">
+      <i style="width: {{ resumen.semaforo_general.barra_porcentaje }}%"></i>
+      {% if resumen.semaforo_general.marca_porcentaje is not none %}
+        <b style="left: {{ resumen.semaforo_general.marca_porcentaje }}%"></b>
+      {% endif %}
+    </div>
+    <p class="detalle">
+      <span>{{ resumen.semaforo_general.detalle_izquierdo }}</span>
+      <span>{{ resumen.semaforo_general.detalle_derecho }}</span>
+    </p>
+    {% if resumen.semaforo_general.descripcion %}
+      <p class="descripcion-indicador">{{ resumen.semaforo_general.descripcion }}</p>
+    {% endif %}
+  </article>
+
+  <h2 class="seccion">Balance del presupuesto</h2>
+  <div class="rejilla">
+    {% for tarjeta in resumen.tarjetas_balance %}
+      <article class="tarjeta indicador {{ tarjeta.estado }}" data-grupo="{{ tarjeta.clave }}">
+        <div class="fila">
+          <h3>{{ tarjeta.titulo }}</h3>
+          <span class="pastilla">{{ tarjeta.etiqueta }}</span>
+        </div>
+        <p class="numero">{{ tarjeta.porcentaje_texto }}<small> %</small></p>
+        <div class="barra-progreso">
+          <i style="width: {{ tarjeta.barra_porcentaje }}%"></i>
+          {% if tarjeta.marca_porcentaje is not none %}
+            <b style="left: {{ tarjeta.marca_porcentaje }}%"></b>
+          {% endif %}
+        </div>
+        <p class="detalle">
+          <span>{{ tarjeta.monto_formateado }}</span>
+          <span>{{ tarjeta.referencia }}</span>
+        </p>
+      </article>
+    {% endfor %}
+  </div>
+{% endif %}
+
+<h2 class="seccion">Consumo y fuente de poder</h2>
+<article class="tarjeta indicador ancho-total {{ consumo.estado }}" id="consumo-fuente" aria-label="Consumo eléctrico y fuente de poder">
+  <div class="fila">
+    <h3>Carga estimada sobre tu fuente de poder</h3>
+    <span class="pastilla">{{ consumo.etiqueta }}</span>
+  </div>
+  <p class="numero">{{ consumo.numero_principal }}<small>{{ consumo.sufijo_principal }}</small></p>
+  {% if consumo.tiene_fuente %}
+    <div class="barra-progreso">
+      <i style="width: {{ consumo.barra_porcentaje }}%"></i>
+      {% if consumo.marca_porcentaje is not none %}
+        <b style="left: {{ consumo.marca_porcentaje }}%"></b>
+      {% endif %}
+    </div>
+  {% endif %}
+  <p class="detalle">
+    <span>{{ consumo.detalle_izquierdo }}</span>
+    <span>{{ consumo.detalle_derecho }}</span>
+  </p>
+  {% if consumo.aviso_sin_fuente %}
+    <div class="aviso-fuente">
+      <p>{{ consumo.aviso_sin_fuente }}</p>
+      <a href="{{ url_for('componentes.ver_componentes') }}" class="boton-secundario boton-chico">Configurar fuente</a>
+    </div>
+  {% elif consumo.margen_resumen %}
+    <p class="descripcion-indicador">{{ consumo.margen_resumen }}</p>
+  {% endif %}
+</article>
+{% endblock %}
